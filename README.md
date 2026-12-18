@@ -36,55 +36,6 @@ rm minikube-linux-amd64
 minikube start --driver=docker
 kubectl get nodes
 ```
-
-### Troubleshooting: node stuck on `NotReady` behind Zscaler
-
-**Symptom:** after 7 minutes the node was still `NotReady`.
-
-**Investigation:**
-
-```bash
-kubectl describe node minikube | grep -i ready
-# container runtime network not ready ... cni plugin not initialized
-
-kubectl get pods -n kube-system
-# kindnet    0/1   ImagePullBackOff
-# coredns    0/1   Pending
-
-kubectl describe pod -n kube-system -l app=kindnet | tail -15
-# tls: failed to verify certificate: x509: certificate signed by unknown authority
-```
-
-The chain was:
-
-```
-kindnet can't pull its image
-   → no network plugin (CNI)
-   → node stays NotReady
-   → coredns and storage-provisioner stay Pending
-```
-
-**Cause:** the corporate network uses **Zscaler**, which intercepts HTTPS and re-signs it with its own certificate:
-
-```bash
-openssl s_client -connect registry-1.docker.io:443 -showcerts </dev/null 2>/dev/null | grep issuer
-# issuer=... O = Zscaler Inc. ... CN = "Zscaler Intermediate Root CA ..."
-```
-
-Windows, and Docker Desktop through it, trusts the Zscaler certificate. The minikube node is a fresh Linux system that doesn't, so every image pull inside the cluster failed.
-
-**Fix:** export the **Zscaler Root CA** from the Windows certificate store (`certmgr.msc` → Trusted Root Certification Authorities, exported as Base-64 X.509) and give it to minikube:
-
-```bash
-minikube delete
-mkdir -p ~/.minikube/certs
-cp /mnt/c/Users/<me>/Downloads/zscaler-root.cer ~/.minikube/certs/zscaler-root.pem
-minikube start --driver=docker --embed-certs
-kubectl get nodes -w     # Ready after 40 seconds
-```
-
-minikube installs any certificate in `~/.minikube/certs/` into the cluster. This doesn't bypass anything. It gives the cluster the same certificate the laptop already trusts. The same `x509: certificate signed by unknown authority` error can appear with pip, the AWS CLI or Terraform on this network, for the same reason.
-
 ### The cluster's own components
 
 ```bash
