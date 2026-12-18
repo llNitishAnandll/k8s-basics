@@ -60,25 +60,27 @@ kubectl get pods -n kube-system
 `nginx-deployment.yaml`:
 
 ```yaml
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: apps/v1            # which version of the Kubernetes "form" this is
+kind: Deployment               # WHAT you're creating: a Deployment
 metadata:
-  name: nginx-deployment
-spec:
-  replicas: 5
+  name: nginx-deployment       # its name (you choose)
+
+spec:                          # ── THE DEPLOYMENT'S SETTINGS ──
+  replicas: 5                  # "keep 5 pods running"
   selector:
     matchLabels:
-      app: nginx
-  template:
+      app: nginx               # "the pods I'm in charge of are the ones labelled app=nginx"
+
+  template:                    # ── THE RECIPE FOR ONE POD ──
     metadata:
       labels:
-        app: nginx
-    spec:
+        app: nginx             # every pod made from this recipe gets this label
+    spec:                      # what's INSIDE each pod
       containers:
-      - name: nginx
-        image: nginx:1.31.11-alpine-slim
+      - name: nginx            # container name (you choose)
+        image: nginx:1.31.11-alpine-slim   # which image to run
         ports:
-        - containerPort: 80
+        - containerPort: 80    # the port the app listens on
 ```
 
 - `selector.matchLabels` and `template.metadata.labels` must match. The Deployment finds its pods by label.
