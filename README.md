@@ -182,6 +182,18 @@ On real servers the NodePort is reachable directly at `<node-IP>:30080`, and on 
 
 After deleting a pod, `curl` still returned the Nginx page, and the endpoints changed from `10.244.0.3, .4, .6 ...` to `10.244.0.6, .7, .8 ...`. The deleted pod's IP was dropped and the replacement's IP added, because the replacement had the same `app: nginx` label. Only pods that are **Ready** receive traffic.
 
+### ConfigMap response
+
+The Deployment mounts `nginx.conf` from `nginx-configmap.yaml`. Apply the ConfigMap before the Deployment:
+
+```bash
+kubectl apply -f nginx-configmap.yaml
+kubectl apply -f nginx-deployment.yaml
+kubectl rollout status deployment/nginx-deployment
+```
+
+The Service then responds with `Hello from Nitish's ConfigMap`. After changing the ConfigMap, apply it again and run `kubectl rollout restart deployment/nginx-deployment`: a `subPath` mount does not receive ConfigMap updates.
+
 ### Troubleshooting: Nginx on port 80 that wasn't Kubernetes
 
 **Symptom:** `localhost:80` showed the Nginx welcome page before any Service existed.
