@@ -17,3 +17,10 @@ spec:
         image: nginx:1.30.0-alpine-slim
         ports:
         - containerPort: 80
+        volumeMounts:
+        - name: homepage
+          mountPath: /usr/share/nginx/html
+      volumes:
+      - name: homepage
+        configMap:
+          name: nginx-homepage
